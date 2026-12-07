@@ -6,6 +6,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django_scopes import scope
+from rest_framework.test import APIClient
 
 from pretalx.agenda.signals import register_recording_provider
 
@@ -17,10 +18,21 @@ from pretalx_youtube.api import (
 from pretalx_youtube.forms import YouTubeUrlForm
 from pretalx_youtube.models import YouTubeLink, YouTubeWebhookSettings
 from pretalx_youtube.recording import YouTubeProvider
+from pretalx_youtube.signals import youtube_settings
 from pretalx_youtube.utils import extract_video_id
 from pretalx_youtube.views import YouTubeSettings, _find_submission
 
 SETTINGS_URL_NAME = "plugins:pretalx_youtube:settings"
+
+
+def _plugin_log_count(submission):
+    return (
+        submission.logged_actions()
+        .filter(action_type__startswith="pretalx_youtube.")
+        .count()
+    )
+
+
 WEBHOOK_URL_NAME = "plugins:pretalx_youtube:c3voc_webhook"
 
 
@@ -33,11 +45,27 @@ def test_orga_can_access_settings(orga_client, event):
 
 
 @pytest.mark.django_db
-def test_reviewer_cannot_access_settings(review_client, event):
-    response = review_client.get(
-        reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
+@pytest.mark.parametrize(
+    ("user_fixture", "expected"),
+    ((None, 302), ("outsider_user", 404), ("review_user", 404)),
+)
+def test_settings_rejects_unauthorised_users(
+    client, event, slot, request, user_fixture, expected
+):
+    if user_fixture:
+        client.force_login(request.getfixturevalue(user_fixture))
+    url = reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
+    code = slot.submission.code
+    get_response = client.get(url)
+    post_response = client.post(
+        url, {f"video_id_{code}": "https://www.youtube.com/watch?v=test123"}
     )
-    assert response.status_code == 404
+    assert get_response.status_code == expected
+    assert post_response.status_code == expected
+    if expected == 302:
+        assert "/login/" in get_response.url
+    with scope(event=event):
+        assert not YouTubeLink.objects.filter(submission__code=code).exists()
 
 
 # -- Model tests --
@@ -85,7 +113,8 @@ def test_extract_video_id_rejects_non_charset(url):
 @pytest.mark.django_db
 def test_recording_provider_with_link(event, confirmed_submission, youtube_link):
     provider = YouTubeProvider(event)
-    result = provider.get_recording(confirmed_submission)
+    with scope(event=event):
+        result = provider.get_recording(confirmed_submission)
     assert result is not None
     assert "iframe" in result
     assert result["csp_header"] == "https://www.youtube-nocookie.com/"
@@ -94,7 +123,8 @@ def test_recording_provider_with_link(event, confirmed_submission, youtube_link)
 @pytest.mark.django_db
 def test_recording_provider_without_link(event, confirmed_submission):
     provider = YouTubeProvider(event)
-    result = provider.get_recording(confirmed_submission)
+    with scope(event=event):
+        result = provider.get_recording(confirmed_submission)
     assert result is None
 
 
@@ -180,8 +210,8 @@ def test_url_form_save_creates_link(event, slot):
         )
         assert form.is_valid()
         form.save()
-    assert YouTubeLink.objects.filter(submission=slot.submission).exists()
-    assert YouTubeLink.objects.get(submission=slot.submission).video_id == "abc123"
+        assert YouTubeLink.objects.filter(submission=slot.submission).exists()
+        assert YouTubeLink.objects.get(submission=slot.submission).video_id == "abc123"
 
 
 @pytest.mark.django_db
@@ -191,7 +221,16 @@ def test_url_form_save_deletes_link(event, slot, youtube_link):
         form = YouTubeUrlForm(data={f"video_id_{code}": ""}, event=event)
         assert form.is_valid()
         form.save()
-    assert not YouTubeLink.objects.filter(submission=slot.submission).exists()
+        assert not YouTubeLink.objects.filter(submission=slot.submission).exists()
+        log = slot.submission.logged_actions().get(
+            action_type="pretalx_youtube.link.deleted"
+        )
+        assert log.display
+
+        form = YouTubeUrlForm(data={f"video_id_{code}": ""}, event=event)
+        assert form.is_valid()
+        form.save()
+        assert _plugin_log_count(slot.submission) == 1
 
 
 # -- View tests --
@@ -212,7 +251,7 @@ def test_post_no_schedule_shows_error(orga_client, event):
 
 
 @pytest.mark.django_db
-def test_post_manual_url(orga_client, event, slot):
+def test_post_manual_url(orga_client, orga_user, event, slot):
     url = reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
     code = slot.submission.code
     response = orga_client.post(
@@ -221,7 +260,16 @@ def test_post_manual_url(orga_client, event, slot):
         follow=True,
     )
     assert response.status_code == 200
-    assert YouTubeLink.objects.filter(submission__code=code).exists()
+    orga_client.post(
+        url, data={f"video_id_{code}": "https://www.youtube.com/watch?v=test123"}
+    )
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(submission__code=code).exists()
+        log = slot.submission.logged_actions().get(
+            action_type="pretalx_youtube.link.changed"
+        )
+        assert log.person == orga_user
+        assert log.display
 
 
 @pytest.mark.django_db
@@ -232,7 +280,8 @@ def test_post_invalid_manual_url(orga_client, event, slot):
         url, data={f"video_id_{code}": "https://example.com/notaurl"}, follow=True
     )
     assert response.status_code == 200
-    assert not YouTubeLink.objects.filter(submission__code=code).exists()
+    with scope(event=event):
+        assert not YouTubeLink.objects.filter(submission__code=code).exists()
 
 
 @pytest.mark.django_db
@@ -247,9 +296,10 @@ def test_upload_json_file(orga_client, event, slot):
         url, data={"action": "upload", "file": upload}, follow=True
     )
     assert response.status_code == 200
-    assert YouTubeLink.objects.filter(
-        submission__code=code, video_id="jsonvid1"
-    ).exists()
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(
+            submission__code=code, video_id="jsonvid1"
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -264,9 +314,10 @@ def test_upload_csv_file(orga_client, event, slot):
         url, data={"action": "upload", "file": upload}, follow=True
     )
     assert response.status_code == 200
-    assert YouTubeLink.objects.filter(
-        submission__code=code, video_id="csvvid1"
-    ).exists()
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(
+            submission__code=code, video_id="csvvid1"
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -331,9 +382,10 @@ def test_api_create(api_client, event, confirmed_submission):
         format="json",
     )
     assert response.status_code == 201
-    assert YouTubeLink.objects.filter(
-        submission=confirmed_submission, video_id="newvid123"
-    ).exists()
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(
+            submission=confirmed_submission, video_id="newvid123"
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -345,7 +397,14 @@ def test_api_update(api_client, event, youtube_link):
         format="json",
     )
     assert response.status_code == 200
-    youtube_link.refresh_from_db()
+    api_client.patch(
+        f"/api/events/{event.slug}/p/youtube/{code}/",
+        data={"video_id": "updated123"},
+        format="json",
+    )
+    with scope(event=event):
+        youtube_link.refresh_from_db()
+        assert _plugin_log_count(youtube_link.submission) == 1
     assert youtube_link.video_id == "updated123"
 
 
@@ -358,8 +417,9 @@ def test_api_create_duplicate_updates(api_client, event, youtube_link):
         format="json",
     )
     assert response.status_code == 201
-    assert YouTubeLink.objects.filter(submission__code=code).count() == 1
-    assert YouTubeLink.objects.get(submission__code=code).video_id == "replaced"
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(submission__code=code).count() == 1
+        assert YouTubeLink.objects.get(submission__code=code).video_id == "replaced"
 
 
 @pytest.mark.django_db
@@ -370,7 +430,11 @@ def test_api_create_strips_url_from_video_id(api_client, event, confirmed_submis
         format="json",
     )
     assert response.status_code == 201
-    assert YouTubeLink.objects.get(submission=confirmed_submission).video_id == "abc123"
+    with scope(event=event):
+        assert (
+            YouTubeLink.objects.get(submission=confirmed_submission).video_id
+            == "abc123"
+        )
 
 
 @pytest.mark.django_db
@@ -382,7 +446,8 @@ def test_api_create_rejects_invalid_video_id(api_client, event, confirmed_submis
     )
     assert response.status_code == 400
     assert response.data["video_id"] == ["This is not a valid YouTube video id."]
-    assert not YouTubeLink.objects.filter(submission=confirmed_submission).exists()
+    with scope(event=event):
+        assert not YouTubeLink.objects.filter(submission=confirmed_submission).exists()
 
 
 @pytest.mark.django_db
@@ -392,9 +457,10 @@ def test_api_bulk_import_json(api_client, event, confirmed_submission):
         f"/api/events/{event.slug}/p/youtube/import/", data=data, format="json"
     )
     assert response.status_code == 201
-    assert YouTubeLink.objects.filter(
-        submission=confirmed_submission, video_id="bulkvid1"
-    ).exists()
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(
+            submission=confirmed_submission, video_id="bulkvid1"
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -438,9 +504,10 @@ def test_api_bulk_import_csv_file(api_client, event, confirmed_submission):
             content_type="text/csv",
         )
     assert response.status_code == 201
-    assert YouTubeLink.objects.filter(
-        submission=confirmed_submission, video_id="csvvid1"
-    ).exists()
+    with scope(event=event):
+        assert YouTubeLink.objects.filter(
+            submission=confirmed_submission, video_id="csvvid1"
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -841,9 +908,20 @@ def test_webhook_updates_existing_link(
         token=webhook_settings.token,
     )
     assert response.status_code == 204
+    _post_webhook(
+        client,
+        event,
+        _payload(event, confirmed_submission),
+        token=webhook_settings.token,
+    )
     with scope(event=event):
         youtube_link.refresh_from_db()
+        log = confirmed_submission.logged_actions().get(
+            action_type__startswith="pretalx_youtube."
+        )
     assert youtube_link.video_id == VALID_VIDEO_ID
+    assert log.action_type == "pretalx_youtube.link.changed"
+    assert log.person is None
 
 
 @pytest.mark.django_db
@@ -859,7 +937,8 @@ def test_settings_page_shows_webhook_config(orga_client, event):
     response = orga_client.get(url)
     assert response.status_code == 200
     # Webhook settings should be auto-created
-    settings = YouTubeWebhookSettings.objects.get(event=event)
+    with scope(event=event):
+        settings = YouTubeWebhookSettings.objects.get(event=event)
     assert settings.token
     assert settings.token.encode() in response.content
 
@@ -868,20 +947,28 @@ def test_settings_page_shows_webhook_config(orga_client, event):
 def test_settings_rotate_token(orga_client, event):
     url = reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
     orga_client.get(url)  # auto-create
-    original = YouTubeWebhookSettings.objects.get(event=event).token
+    with scope(event=event):
+        original = YouTubeWebhookSettings.objects.get(event=event).token
     response = orga_client.post(url, data={"action": "rotate_token"}, follow=True)
     assert response.status_code == 200
-    new_token = YouTubeWebhookSettings.objects.get(event=event).token
+    with scope(event=event):
+        new_token = YouTubeWebhookSettings.objects.get(event=event).token
+        log = event.logged_actions().get(
+            action_type="pretalx_youtube.webhook_token.rotated"
+        )
     assert new_token != original
+    assert log.display
 
 
 @pytest.mark.django_db
 def test_settings_rotate_creates_settings_if_missing(orga_client, event):
-    YouTubeWebhookSettings.objects.filter(event=event).delete()
+    with scope(event=event):
+        YouTubeWebhookSettings.objects.filter(event=event).delete()
     url = reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
     response = orga_client.post(url, data={"action": "rotate_token"}, follow=True)
     assert response.status_code == 200
-    assert YouTubeWebhookSettings.objects.filter(event=event).exists()
+    with scope(event=event):
+        assert YouTubeWebhookSettings.objects.filter(event=event).exists()
 
 
 @pytest.mark.django_db
@@ -959,3 +1046,77 @@ def test_find_submission_slug_non_numeric_pk(event, confirmed_submission):
             }
         }
         assert _find_submission(event, payload) is None
+
+
+@pytest.mark.django_db
+def test_api_delete(api_client, orga_user, event, youtube_link):
+    submission = youtube_link.submission
+    response = api_client.delete(
+        f"/api/events/{event.slug}/p/youtube/{submission.code}/"
+    )
+    assert response.status_code == 204
+    with scope(event=event):
+        assert not YouTubeLink.objects.filter(submission=submission).exists()
+        log = submission.logged_actions().get(
+            action_type="pretalx_youtube.link.deleted"
+        )
+    assert log.person == orga_user
+    assert log.display
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("user_fixture", "expected"),
+    ((None, 401), ("outsider_user", 403), ("review_user", 403)),
+)
+@pytest.mark.parametrize(
+    ("method", "path", "data"),
+    (
+        ("post", "", {"video_id": "newvid123"}),
+        ("patch", "{code}/", {"video_id": "newvid123"}),
+        ("delete", "{code}/", None),
+        ("post", "import/", [{"video_id": "newvid123"}]),
+    ),
+)
+def test_api_write_rejects_unauthorised_users(
+    event, youtube_link, request, user_fixture, expected, method, path, data
+):
+    client = APIClient()
+    if user_fixture:
+        client.force_authenticate(user=request.getfixturevalue(user_fixture))
+    code = youtube_link.submission.code
+    if isinstance(data, dict):
+        data = {**data, "submission": code}
+    elif data:
+        data = [{**row, "submission": code} for row in data]
+    response = getattr(client, method)(
+        f"/api/events/{event.slug}/p/youtube/{path.format(code=code)}",
+        data=data,
+        format="json",
+    )
+    assert response.status_code == expected
+    with scope(event=event):
+        assert YouTubeLink.objects.get(submission__code=code).video_id == "dQw4w9WgXcQ"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    (("data.json", b"[{not json"), ("data.csv", b"submission,video_id\n\xff\xfe\n")),
+)
+def test_upload_unreadable_file(orga_client, event, slot, filename, content):
+    url = reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug})
+    upload = SimpleUploadedFile(filename, content)
+    response = orga_client.post(
+        url, data={"action": "upload", "file": upload}, follow=True
+    )
+    assert response.status_code == 200
+    with scope(event=event):
+        assert not YouTubeLink.objects.filter(submission=slot.submission).exists()
+
+
+@pytest.mark.django_db
+def test_settings_nav_entry_active_on_settings_page(orga_client, event):
+    response = orga_client.get(reverse(SETTINGS_URL_NAME, kwargs={"event": event.slug}))
+    [entry] = youtube_settings(sender=event, request=response.wsgi_request)
+    assert entry["active"] is True

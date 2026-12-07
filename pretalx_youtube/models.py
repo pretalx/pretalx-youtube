@@ -2,6 +2,7 @@ import secrets
 
 from django.db import models
 from django.utils.html import format_html
+from django_scopes import ScopedManager
 from rules.contrib.models import RulesModelBase, RulesModelMixin
 
 from pretalx.agenda.rules import can_view_schedule
@@ -16,12 +17,15 @@ class YouTubeLink(RulesModelMixin, models.Model, metaclass=RulesModelBase):
     )
     video_id = models.CharField(max_length=20)
 
+    objects = ScopedManager(event="submission__event")
+
     class Meta:
         rules_permissions = {
             "list": can_view_schedule,
             "view": can_view_schedule,
             "create": can_change_event_settings,
             "update": can_change_event_settings,
+            "delete": can_change_event_settings,
         }
 
     def __str__(self):
@@ -58,6 +62,8 @@ class YouTubeWebhookSettings(models.Model):
         related_name="youtube_webhook_settings",
     )
     token = models.CharField(max_length=128, default=generate_webhook_token)
+
+    objects = ScopedManager(event="event")
 
     def __str__(self):
         return f"YouTubeWebhookSettings(event={self.event.slug})"
