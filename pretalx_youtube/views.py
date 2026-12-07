@@ -63,13 +63,23 @@ class YouTubeSettings(PermissionRequired, FormView):
 
         # Parse the json or csv file
         file = self.request.FILES["file"]
-        if file.name.endswith(".json"):
-            data = json.load(file)
-        elif file.name.endswith(".csv"):
-            data = csv.DictReader(file.read().decode("utf-8").splitlines())
-        else:
+        try:
+            if file.name.endswith(".json"):
+                data = json.load(file)
+            elif file.name.endswith(".csv"):
+                data = csv.DictReader(file.read().decode("utf-8").splitlines())
+            else:
+                messages.error(
+                    self.request, _("You need to select a JSON or CSV file to upload!")
+                )
+                return self.get(self.request)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             messages.error(
-                self.request, _("You need to select a JSON or CSV file to upload!")
+                self.request,
+                _(
+                    "The file could not be read. Please upload a valid JSON file "
+                    "or a UTF-8 encoded CSV file."
+                ),
             )
             return self.get(self.request)
 
@@ -94,6 +104,9 @@ class YouTubeSettings(PermissionRequired, FormView):
         )
         webhook_settings.token = generate_webhook_token()
         webhook_settings.save()
+        self.request.event.log_action(
+            "pretalx_youtube.webhook_token.rotated", person=self.request.user, orga=True
+        )
         messages.success(self.request, _("A new webhook token has been generated."))
         return redirect(self.request.path)
 
@@ -109,7 +122,7 @@ class YouTubeSettings(PermissionRequired, FormView):
         if not form.is_valid():
             messages.error(self.request, _("Please fix the errors below."))
             return self.get(self.request, *args, **kwargs)
-        form.save()
+        form.save(user=self.request.user)
         messages.success(self.request, _("The YouTube URLs were updated."))
         return super().get(self.request, *args, **kwargs)
 
@@ -227,9 +240,13 @@ class C3VOCWebhookView(View):
         submission = _find_submission(request.event, payload)
         if not submission:
             return HttpResponse(status=404)
-        YouTubeLink.objects.update_or_create(
+        link, created = YouTubeLink.objects.get_or_create(
             submission=submission, defaults={"video_id": video_id}
         )
+        if created or link.video_id != video_id:
+            link.video_id = video_id
+            link.save(update_fields=["video_id"])
+            submission.log_action("pretalx_youtube.link.changed", orga=True)
 
         logger.info(
             "c3voc webhook: set YouTube video %s for submission %s (event %s)",

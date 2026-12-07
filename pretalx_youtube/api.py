@@ -63,7 +63,15 @@ class YouTubeLinkWriteSerializer(YouTubeLinkSerializer):
             self.instance = YouTubeLink.objects.filter(
                 submission=self.validated_data["submission"]
             ).first()
-        return super().save(**kwargs)
+        old_video_id = self.instance.video_id if self.instance else None
+        instance = super().save(**kwargs)
+        if instance.video_id != old_video_id:
+            instance.submission.log_action(
+                "pretalx_youtube.link.changed",
+                person=self.context["request"].user,
+                orga=True,
+            )
+        return instance
 
     class Meta(YouTubeLinkSerializer.Meta):
         fields = ["submission", "video_id"]
@@ -103,6 +111,12 @@ class YouTubeLinkViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         serializer.save()
+
+    def perform_destroy(self, instance):
+        instance.submission.log_action(
+            "pretalx_youtube.link.deleted", person=self.request.user, orga=True
+        )
+        instance.delete()
 
     @action(detail=False, methods=["post"], url_path="import", url_name="import")
     def bulk_import(self, request, *args, **kwargs):

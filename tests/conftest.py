@@ -95,6 +95,17 @@ def review_user(event):
 
 
 @pytest.fixture
+def outsider_user():
+    with scopes_disabled():
+        return User.objects.create_user(
+            password="outsiderpassw0rd",
+            email="outsider@example.org",
+            name="Outsider",
+            email_verification_state=EmailVerificationState.VERIFIED,
+        )
+
+
+@pytest.fixture
 def orga_client(orga_user, client):
     client.force_login(orga_user)
     return client

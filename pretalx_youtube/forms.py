@@ -64,12 +64,27 @@ class YouTubeUrlForm(forms.Form):
                 result[key] = video_id
         return result
 
-    def save(self):
+    def save(self, user=None):
+        existing = {
+            link.submission_id: link
+            for link in YouTubeLink.objects.filter(
+                submission__in=[talk.submission for talk in self.talks]
+            )
+        }
         for talk in self.talks:
-            video_id = self.cleaned_data.get(f"video_id_{talk.submission.code}")
+            submission = talk.submission
+            video_id = self.cleaned_data.get(f"video_id_{submission.code}")
+            link = existing.get(submission.pk)
             if video_id:
+                if link and link.video_id == video_id:
+                    continue
                 YouTubeLink.objects.update_or_create(
-                    submission=talk.submission, defaults={"video_id": video_id}
+                    submission=submission, defaults={"video_id": video_id}
                 )
+                action = "pretalx_youtube.link.changed"
+            elif link:
+                link.delete()
+                action = "pretalx_youtube.link.deleted"
             else:
-                YouTubeLink.objects.filter(submission=talk.submission).delete()
+                continue
+            submission.log_action(action, person=user, orga=True)
