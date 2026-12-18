@@ -1,0 +1,194 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 23:27+0100\n"
+"Language-Team: \n"
+"Language: de_Formal\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: pretalx_youtube/apps.py
+msgid "YouTube integration"
+msgstr "YouTube-Integration"
+
+#: pretalx_youtube/apps.py
+msgid ""
+"Show YouTube videos embedded on talk pages. Set URLs manually or via API."
+msgstr ""
+"YouTube-Videos eingebettet auf Vortragsseiten anzeigen. URLs manuell oder "
+"per API setzen."
+
+#: pretalx_youtube/apps.py
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: pretalx_youtube/forms.py
+msgid "File"
+msgstr "Datei"
+
+#: pretalx_youtube/forms.py
+msgid "Go to video."
+msgstr "Zum Video"
+
+#: pretalx_youtube/forms.py
+msgid "Go to talk page."
+msgstr "Zur Vortragsseite"
+
+#: pretalx_youtube/forms.py
+msgid "Please provide a YouTube URL!"
+msgstr "Bitte geben Sie eine YouTube-URL an!"
+
+#: pretalx_youtube/signals.py
+msgid "The YouTube link has been modified."
+msgstr "Der YouTube-Link wurde geändert."
+
+#: pretalx_youtube/signals.py
+msgid "The YouTube link has been removed."
+msgstr "Der YouTube-Link wurde entfernt."
+
+#: pretalx_youtube/signals.py
+msgid "The YouTube webhook token has been regenerated."
+msgstr "Das YouTube-Webhook-Token wurde neu erzeugt."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Set up YouTube embeds"
+msgstr "YouTube-Einbettungen einrichten"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Import"
+msgstr "Import"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"You can either import YouTube URLs from a CSV file or add them manually. For "
+"the file import, you will have to include a <code>video_id</code> (the part "
+"past the <code>?v=</code> in YouTube, though the full URL works too) and a "
+"<code>submission</code> column (the ID/code of the submission, e.g. DEXF88)."
+msgstr ""
+"Sie können YouTube-URLs entweder aus einer CSV-Datei importieren oder "
+"manuell hinzufügen. Für den Datei-Import brauchen Sie eine Spalte "
+"<code>video_id</code> (der Teil hinter <code>?v=</code> bei YouTube, die "
+"vollständige URL funktioniert aber auch) und eine Spalte <code>submission</"
+"code> (die ID bzw. der Code der Einreichung, z. B. DEXF88)."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"If you prefer, you can also use the <a href=\"https://github.com/pretalx/"
+"pretalx-youtube/#readme\">API</a>."
+msgstr ""
+"Alternativ können Sie auch die <a href=\"https://github.com/pretalx/pretalx-"
+"youtube/#readme\">API</a> verwenden."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Import URLs"
+msgstr "URLs importieren"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Manually"
+msgstr "Manuell"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"You will be able to add YouTube URLs to your sessions once you've created a "
+"schedule."
+msgstr ""
+"Sobald Sie ein Programm erstellt haben, können Sie YouTube-URLs zu Ihren "
+"Beiträgen hinzufügen."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "c3voc publishing webhook"
+msgstr "c3voc-Publishing-Webhook"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"If you use the c3voc <code>voctopublish</code> tool to upload recordings to "
+"YouTube, pretalx can receive the publishing notification and attach the "
+"YouTube link to the matching session automatically."
+msgstr ""
+"Wenn Sie das c3voc-Werkzeug <code>voctopublish</code> nutzen, um "
+"Aufzeichnungen bei YouTube hochzuladen, kann pretalx die Benachrichtigung "
+"über die Veröffentlichung empfangen und den YouTube-Link automatisch dem "
+"passenden Beitrag zuordnen."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"In your voctopublish ticket, use the webhook URL below and set the webhook "
+"password (<code>webhook_pass</code>) to the token shown here. Leave the "
+"username empty so voctopublish sends the token in the <code>Authorization</"
+"code> header. Always use HTTPS to protect the token in transit."
+msgstr ""
+"Verwenden Sie in Ihrem voctopublish-Ticket die unten stehende Webhook-URL "
+"und setzen Sie das Webhook-Passwort (<code>webhook_pass</code>) auf das hier "
+"angezeigte Token. Lassen Sie den Benutzernamen leer, damit voctopublish das "
+"Token im <code>Authorization</code>-Header sendet. Verwenden Sie immer "
+"HTTPS, um das Token bei der Übertragung zu schützen."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"The token is a shared secret. Anyone who knows it can set YouTube links on "
+"your sessions, so keep it private. Use the <em>Generate new token</em> "
+"button below to rotate it if you believe it has leaked."
+msgstr ""
+"Das Token ist ein gemeinsames Geheimnis. Wer es kennt, kann YouTube-Links an "
+"Ihren Beiträgen setzen – halten Sie es also geheim. Mit dem Button <em>Neues "
+"Token erzeugen</em> weiter unten können Sie es austauschen, falls Sie "
+"glauben, dass es bekannt geworden ist."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Webhook URL"
+msgstr "Webhook-URL"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Webhook token"
+msgstr "Webhook-Token"
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"Generate a new webhook token? The current token will stop working "
+"immediately — you will have to reconfigure voctopublish with the new token."
+msgstr ""
+"Neues Webhook-Token erzeugen? Das aktuelle Token funktioniert dann sofort "
+"nicht mehr – Sie müssen voctopublish mit dem neuen Token neu konfigurieren."
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Generate new token"
+msgstr "Neues Token erzeugen"
+
+#: pretalx_youtube/views.py
+msgid "You need to select a file to upload!"
+msgstr "Bitte wählen Sie eine Datei zum Hochladen aus!"
+
+#: pretalx_youtube/views.py
+msgid "You need to select a JSON or CSV file to upload!"
+msgstr "Bitte wählen Sie eine JSON- oder CSV-Datei zum Hochladen aus!"
+
+#: pretalx_youtube/views.py
+msgid ""
+"The file could not be read. Please upload a valid JSON file or a UTF-8 "
+"encoded CSV file."
+msgstr ""
+"Die Datei konnte nicht gelesen werden. Bitte laden Sie eine gültige JSON-"
+"Datei oder eine UTF-8-kodierte CSV-Datei hoch."
+
+#: pretalx_youtube/views.py
+msgid "The file you uploaded is not valid: "
+msgstr "Die hochgeladene Datei ist ungültig: "
+
+#: pretalx_youtube/views.py
+msgid "The YouTube URLs were updated."
+msgstr "Die YouTube-URLs wurden aktualisiert."
+
+#: pretalx_youtube/views.py
+msgid "A new webhook token has been generated."
+msgstr "Ein neues Webhook-Token wurde erzeugt."
+
+#: pretalx_youtube/views.py
+msgid "Please create a schedule first!"
+msgstr "Bitte erstellen Sie zuerst ein Programm!"
+
+#: pretalx_youtube/views.py
+msgid "Please fix the errors below."
+msgstr "Bitte beheben Sie die unten stehenden Fehler."
