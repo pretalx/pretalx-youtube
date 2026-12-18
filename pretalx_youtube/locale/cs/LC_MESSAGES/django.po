@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-03-28 15:20+0000\n"
+"POT-Creation-Date: 2026-12-18 23:15+0100\n"
 "PO-Revision-Date: 2023-03-23 08:38+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -19,49 +19,56 @@ msgstr ""
 "<= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
 "X-Generator: Poedit 3.1.1\n"
 
-#: local/pretalx-youtube/pretalx_youtube/apps.py:12
+#: pretalx_youtube/apps.py
 msgid "YouTube integration"
 msgstr "Integrace YouTube"
 
-#: local/pretalx-youtube/pretalx_youtube/apps.py:15
+#: pretalx_youtube/apps.py
 msgid ""
 "Show YouTube videos embedded on talk pages. Set URLs manually or via API."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/apps.py:21
+#: pretalx_youtube/apps.py
 msgid "Settings"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/forms.py:15
+#: pretalx_youtube/forms.py
 msgid "File"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/forms.py:34
+#: pretalx_youtube/forms.py
 msgid "Go to video."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/forms.py:35
+#: pretalx_youtube/forms.py
 msgid "Go to talk page."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/forms.py:61
-#: local/pretalx-youtube/pretalx_youtube/forms.py:66
-msgid "Failed to parse the URL!"
-msgstr "URL adresu se nepodařilo přečíst!"
-
-#: local/pretalx-youtube/pretalx_youtube/forms.py:68
+#: pretalx_youtube/forms.py
 msgid "Please provide a YouTube URL!"
 msgstr "Zadejte prosím URL adresu na YouTube!"
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:6
+#: pretalx_youtube/signals.py
+msgid "The YouTube link has been modified."
+msgstr ""
+
+#: pretalx_youtube/signals.py
+msgid "The YouTube link has been removed."
+msgstr ""
+
+#: pretalx_youtube/signals.py
+msgid "The YouTube webhook token has been regenerated."
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid "Set up YouTube embeds"
 msgstr "Nastavení vkládání z YouTube"
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:9
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid "Import"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:11
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid ""
 "You can either import YouTube URLs from a CSV file or add them manually. For "
 "the file import, you will have to include a <code>video_id</code> (the part "
@@ -69,21 +76,21 @@ msgid ""
 "<code>submission</code> column (the ID/code of the submission, e.g. DEXF88)."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:22
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid ""
 "If you prefer, you can also use the <a href=\"https://github.com/pretalx/"
 "pretalx-youtube/#readme\">API</a>."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:31
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid "Import URLs"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:37
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid "Manually"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/templates/pretalx_youtube/settings.html:42
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
 msgid ""
 "You will be able to add YouTube URLs to your sessions once you've created a "
 "schedule."
@@ -91,30 +98,86 @@ msgstr ""
 "Po vytvoření programu budete moci přidávat URL adresy na YouTube ke svým "
 "přednáškám."
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:38
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "c3voc publishing webhook"
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"If you use the c3voc <code>voctopublish</code> tool to upload recordings to "
+"YouTube, pretalx can receive the publishing notification and attach the "
+"YouTube link to the matching session automatically."
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"In your voctopublish ticket, use the webhook URL below and set the webhook "
+"password (<code>webhook_pass</code>) to the token shown here. Leave the "
+"username empty so voctopublish sends the token in the <code>Authorization</"
+"code> header. Always use HTTPS to protect the token in transit."
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"The token is a shared secret. Anyone who knows it can set YouTube links on "
+"your sessions, so keep it private. Use the <em>Generate new token</em> "
+"button below to rotate it if you believe it has leaked."
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Webhook URL"
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Webhook token"
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid ""
+"Generate a new webhook token? The current token will stop working "
+"immediately — you will have to reconfigure voctopublish with the new token."
+msgstr ""
+
+#: pretalx_youtube/templates/pretalx_youtube/settings.html
+msgid "Generate new token"
+msgstr ""
+
+#: pretalx_youtube/views.py
 msgid "You need to select a file to upload!"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:49
+#: pretalx_youtube/views.py
 msgid "You need to select a JSON or CSV file to upload!"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:60
+#: pretalx_youtube/views.py
+msgid ""
+"The file could not be read. Please upload a valid JSON file or a UTF-8 "
+"encoded CSV file."
+msgstr ""
+
+#: pretalx_youtube/views.py
 msgid "The file you uploaded is not valid: "
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:65
-#: local/pretalx-youtube/pretalx_youtube/views.py:79
+#: pretalx_youtube/views.py
 msgid "The YouTube URLs were updated."
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:70
+#: pretalx_youtube/views.py
+msgid "A new webhook token has been generated."
+msgstr ""
+
+#: pretalx_youtube/views.py
 msgid "Please create a schedule first!"
 msgstr ""
 
-#: local/pretalx-youtube/pretalx_youtube/views.py:76
+#: pretalx_youtube/views.py
 msgid "Please fix the errors below."
 msgstr ""
+
+#~ msgid "Failed to parse the URL!"
+#~ msgstr "URL adresu se nepodařilo přečíst!"
 
 #~ msgid ""
 #~ "Embed YouTube videos as session recordings, and retrieve them via an API."
