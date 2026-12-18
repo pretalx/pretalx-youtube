@@ -163,8 +163,9 @@ def _find_submission(event, payload):
     Uses only identifiers that pretalx itself exports (id, frab slug).
     """
     fahrplan = payload.get("fahrplan") or {}
+    event_slugs = {event.slug, getattr(event, "frab_slug", event.slug)}
     conference = fahrplan.get("conference")
-    if conference and conference != event.slug:
+    if conference and conference not in event_slugs:
         return None
 
     # Try the integer fahrplan id (pretalx exports submission.pk here).
@@ -175,11 +176,11 @@ def _find_submission(event, payload):
         if submission:
             return submission
 
-    # Fall back to parsing the frab slug: "{event.slug}-{pk}[...]".
-    slug = fahrplan.get("slug")
-    if slug and slug.startswith(f"{event.slug}-"):
-        remainder = slug[len(event.slug) + 1 :]
-        pk_part = remainder.split("-", 1)[0]
+    slug = fahrplan.get("slug") or ""
+    for event_slug in event_slugs:
+        if not slug.startswith(f"{event_slug}-"):
+            continue
+        pk_part = slug[len(event_slug) + 1 :].split("-", 1)[0]
         if pk_part.isdigit():
             submission = event.submissions.filter(pk=int(pk_part)).first()
             if submission:

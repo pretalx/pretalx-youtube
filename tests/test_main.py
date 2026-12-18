@@ -9,6 +9,7 @@ from django_scopes import scope
 from rest_framework.test import APIClient
 
 from pretalx.agenda.signals import register_recording_provider
+from pretalx.event.models import Event
 
 from pretalx_youtube.api import (
     YouTubeLinkSerializer,
@@ -886,10 +887,27 @@ def test_webhook_unknown_submission_returns_404(
 
 
 @pytest.mark.django_db
-def test_webhook_matches_by_slug_when_id_missing(
-    client, event, webhook_settings, confirmed_submission
+@pytest.mark.parametrize(
+    ("event_slug", "export_slug"),
+    (
+        ("test", "test"),
+        ("jh-20.25", "jh-20.25"),
+        pytest.param(
+            "jh-20.25",
+            "jh2025",
+            marks=pytest.mark.skipif(
+                not hasattr(Event, "frab_slug"), reason="needs Event.frab_slug"
+            ),
+        ),
+    ),
+)
+def test_webhook_matches_event_slug_and_frab_slug(
+    client, event, webhook_settings, confirmed_submission, event_slug, export_slug
 ):
-    payload = _payload(event, confirmed_submission)
+    event.slug = event_slug
+    event.save()
+    payload = _payload(event, confirmed_submission, conference=export_slug)
+    payload["fahrplan"]["slug"] = f"{export_slug}-{confirmed_submission.pk}-test-talk"
     payload["fahrplan"]["id"] = None
     response = _post_webhook(client, event, payload, token=webhook_settings.token)
     assert response.status_code == 204
